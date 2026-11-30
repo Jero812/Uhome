@@ -1,6 +1,7 @@
-export class UpdateUserDto {
-email?: string;
-password?: string;
-fullName?: string;
-username?: string;
+import { IsInt, IsNotEmpty } from 'class-validator';
+
+export class UpdateUserRoleDto {
+  @IsNotEmpty()
+  @IsInt()
+  roleId: number;
 }
