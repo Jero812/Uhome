@@ -11,7 +11,7 @@ Proyecto grupal del Corte 4, desarrollado con NestJS, TypeORM y PostgreSQL.
 
 ## Despliegue
 
-- URL pública: https://uhome-3e5i.onrender.com
+- URL pública: https://front-uhome-seven.vercel.app/
 - Gestión del proyecto en Jira: https://linamacaicedo.atlassian.net/jira/software/projects/UH4/summary
 
 El despliegue usa el plan gratuito de Render, que apaga el servicio tras un periodo de inactividad. La primera petición después de ese tiempo puede tardar más de lo habitual.
