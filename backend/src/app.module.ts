@@ -1,3 +1,4 @@
+
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import {
@@ -36,12 +37,18 @@ import { PassportGlobalModule } from './auth/passport-global.module.js';
           configService.get<string>('DATABASE_URL');
 
         if (databaseUrl) {
+          const isLocalDatabase =
+            databaseUrl.includes('localhost') ||
+            databaseUrl.includes('127.0.0.1');
+
           return {
             type: 'postgres' as const,
             url: databaseUrl,
-            ssl: {
-              rejectUnauthorized: false,
-            },
+            ssl: isLocalDatabase
+              ? false
+              : {
+                  rejectUnauthorized: false,
+                },
             autoLoadEntities: true,
             synchronize: true,
           };
