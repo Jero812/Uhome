@@ -2,7 +2,7 @@
 
 Backend de UHome, una plataforma para que estudiantes encuentren vivienda cerca de su universidad. Los arrendadores publican propiedades, los estudiantes las buscan, las filtran, las guardan como favoritas y dejan reviews, y los administradores gestionan usuarios, roles y catálogos.
 
-Proyecto grupal del Corte 2, desarrollado con NestJS, TypeORM y PostgreSQL.
+Proyecto grupal del Corte 4, desarrollado con NestJS, TypeORM y PostgreSQL.
 
 ## Integrantes
 
@@ -12,7 +12,7 @@ Proyecto grupal del Corte 2, desarrollado con NestJS, TypeORM y PostgreSQL.
 ## Despliegue
 
 - URL pública: https://uhome-3e5i.onrender.com
-- Gestión del proyecto en Jira: https://linamacaicedo.atlassian.net/browse/KAN-4
+- Gestión del proyecto en Jira: https://linamacaicedo.atlassian.net/jira/software/projects/UH4/summary
 
 El despliegue usa el plan gratuito de Render, que apaga el servicio tras un periodo de inactividad. La primera petición después de ese tiempo puede tardar más de lo habitual.
 
@@ -43,7 +43,7 @@ La base de datos de producción está alojada en Neon utilizando PostgreSQL.
 ### 1. Clonar el repositorio
 
 ```bash
-git clone https://github.com/linamacaicedo/Uhome.git
+git clone https://github.com/Jero812/Uhome.git
 cd Uhome
 ```
 
@@ -71,6 +71,7 @@ Se puede crear un archivo `.env` dentro de `backend`.
 Ejemplo:
 
 ```env
+DATABASE_URL=postgresql://uhome:uhome@localhost:5433/uhome
 JWT_SECRET=secret
 PORT=3001
 
@@ -213,10 +214,11 @@ Puede:
 
 Puede:
 
-- publicar propiedades;
-- actualizar sus propiedades;
-- gestionar amenities;
-- crear y modificar análisis de ambiente.
+- publicar propiedades (quedan asociadas automáticamente a su usuario como propietario);
+- consultar únicamente sus propias propiedades mediante `GET /properties/mine`;
+- actualizar y eliminar únicamente sus propias propiedades;
+- gestionar amenities de sus propias propiedades;
+- crear, modificar y eliminar análisis de ambiente de sus propias propiedades.
 
 ### admin
 
@@ -227,6 +229,7 @@ Puede:
 - activar y desactivar usuarios;
 - gestionar roles y permisos;
 - gestionar catálogos;
+- actualizar y eliminar cualquier propiedad, así como gestionar sus amenities y análisis de ambiente, sin restricción de propietario;
 - realizar las operaciones administrativas de la plataforma.
 
 Un usuario nuevo se registra siempre con el rol `student`.
@@ -420,12 +423,19 @@ Para producción se debe configurar un dominio propio verificado y actualizar la
 | Método | Ruta | Acceso |
 |---|---|---|
 | GET | `/properties` | Público |
+| GET | `/properties/mine` | landlord o admin |
 | GET | `/properties/:id` | Público |
 | POST | `/properties` | landlord o admin |
-| PATCH, DELETE | `/properties/:id` | landlord o admin |
+| PATCH, DELETE | `/properties/:id` | Propietario (landlord) o admin |
 | GET | `/properties/:id/amenities` | Público |
-| PUT | `/properties/:id/amenities` | landlord o admin |
-| POST, DELETE | `/properties/:id/amenities/:amenityId` | landlord o admin |
+| PUT | `/properties/:id/amenities` | Propietario (landlord) o admin |
+| POST, DELETE | `/properties/:id/amenities/:amenityId` | Propietario (landlord) o admin |
+
+Al publicar una propiedad con `POST /properties`, el backend la asocia automáticamente al usuario autenticado mediante `ownerId` e ignora cualquier `id` u `ownerId` enviado en el cuerpo de la petición.
+
+El endpoint `GET /properties/mine` devuelve únicamente las propiedades cuyo `ownerId` corresponde al usuario autenticado, permitiendo a cada arrendador consultar sus propias publicaciones.
+
+Para actualizar (`PATCH /properties/:id`), eliminar (`DELETE /properties/:id`) o gestionar amenities de una propiedad (`PUT`, `POST` y `DELETE` sobre `/properties/:id/amenities`), el backend verifica que el usuario autenticado sea el propietario de la propiedad o tenga rol `admin`. Si otro arrendador intenta modificar o eliminar una propiedad ajena (o una propiedad sin propietario asignado), la API responde con `403 Forbidden`. Un usuario con rol `admin` puede gestionar cualquier propiedad y sus amenities sin restricción de propietario.
 
 La búsqueda de propiedades admite filtros como:
 
@@ -468,8 +478,10 @@ Las reviews pueden filtrarse por propiedad utilizando:
 |---|---|---|
 | GET | `/vibe-analysis` | Público |
 | GET | `/vibe-analysis/:id` | Público |
-| POST | `/vibe-analysis` | landlord o admin |
-| PATCH, DELETE | `/vibe-analysis/:id` | landlord o admin |
+| POST | `/vibe-analysis` | Propietario (landlord) o admin |
+| PATCH, DELETE | `/vibe-analysis/:id` | Propietario (landlord) o admin |
+
+Crear, actualizar o eliminar un análisis de ambiente requiere ser el propietario de la propiedad asociada o tener rol `admin`. Si otro arrendador intenta operar sobre el análisis de una propiedad que no le pertenece, el backend responde con `403 Forbidden`.
 
 ### Favoritos
 
@@ -587,7 +599,13 @@ Con un landlord:
 POST /properties
 ```
 
-Asignar amenities:
+Consultar únicamente las propiedades propias del arrendador autenticado:
+
+```text
+GET /properties/mine
+```
+
+Asignar amenities (solo el propietario de la propiedad o un admin):
 
 ```text
 PUT /properties/1/amenities
@@ -725,7 +743,7 @@ Para ejecutar las pruebas con cobertura:
 npm run test:cov
 ```
 
-Actualmente existen pruebas para los diferentes servicios de la aplicación, incluyendo:
+Actualmente existen 220 pruebas unitarias aprobadas (en 19 archivos de prueba) para los diferentes servicios de la aplicación, incluyendo:
 
 - autenticación;
 - usuarios;
@@ -785,6 +803,7 @@ Además existen tablas intermedias como:
 - Roles y permisos tienen una relación muchos a muchos.
 - Un usuario puede tener un perfil de estudiante.
 - Una propiedad pertenece a un tipo de propiedad.
+- Una propiedad puede pertenecer a un usuario propietario (`ownerId`), y un usuario puede tener muchas propiedades.
 - Una propiedad puede tener un análisis de ambiente.
 - Una propiedad puede tener muchas reviews.
 - Una propiedad puede tener muchos amenities.
